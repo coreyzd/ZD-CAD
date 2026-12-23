@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+
+# ZD-CAD builds.
+#
+# FreeCAD's own CI_primary.yml already builds Ubuntu and runs the linters on
+# every pull request, in forks too. This workflow adds what that leaves out
+# for ZD-CAD:
+#   - a Windows build on pull requests into zd-main
+#   - Ubuntu and Windows builds whenever zd-main itself changes
+#
+# It reuses FreeCAD's build workflows unchanged, so it follows upstream when
+# those change.
+
+name: ZD-CAD CI
+
+on:
+  workflow_dispatch: ~
+  push:
+    branches:
+      - zd-main
+  pull_request:
+    branches:
+      - zd-main
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ZD-CI-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  Ubuntu:
+    # On pull requests CI_primary.yml already runs this build.
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/sub_buildUbuntu.yml
+    with:
+      artifactBasename: ZD-Ubuntu-${{ github.run_id }}
+
+  Windows:
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/sub_buildWindows.yml
+    with:
+      artifactBasename: ZD-Windows-${{ github.run_id }}
