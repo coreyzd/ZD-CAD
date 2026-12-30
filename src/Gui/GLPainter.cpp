@@ -434,9 +434,11 @@ void Rubberband::paintGL()
     {
         auto* sep = new SoSeparator;
 
+        // ZD-CAD: tint the fill with the outline colour instead of white, so a
+        // window selection reads blue and a crossing selection reads green.
         auto* material = new SoMaterial;
-        material->diffuseColor.setValue(1.0f, 1.0f, 1.0f);
-        material->transparency.setValue(1.0f - 0.5f);
+        material->diffuseColor.setValue(clamp01(rgb_r), clamp01(rgb_g), clamp01(rgb_b));
+        material->transparency.setValue(1.0f - 0.22f * clamp01(rgb_a));
         sep->addChild(material);
 
         auto* vp = new SoVertexProperty;
@@ -462,7 +464,7 @@ void Rubberband::paintGL()
         sep->addChild(material);
 
         auto* drawStyle = new SoDrawStyle;
-        drawStyle->lineWidth.setValue(4.0f);
+        drawStyle->lineWidth.setValue(1.5f);  // ZD-CAD: thin outline (FreeCAD: 4.0)
         if (stipple) {
             drawStyle->linePatternScaleFactor.setValue(3);
             drawStyle->linePattern.setValue(0xAAAA);
