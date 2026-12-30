@@ -48,16 +48,16 @@ class SelectWholeValue(QtCore.QObject):
 
     @staticmethod
     def _select_in(dialog):
+        # The dialog has no focused widget yet at this point (focus arrives
+        # when the window is activated), so select in every value box it holds.
         try:
-            focus = dialog.focusWidget()
+            boxes = [w for w in dialog.findChildren(QtWidgets.QWidget) if _is_value_box(w)]
         except RuntimeError:  # the dialog has already been closed
             return
-        box = focus if _is_value_box(focus) else (focus.parent() if focus else None)
-        if not _is_value_box(box):
-            return
-        edit = _line_edit_of(box)
-        if edit is not None and not edit.isReadOnly():
-            edit.selectAll()
+        for box in boxes:
+            edit = _line_edit_of(box)
+            if edit is not None and not edit.isReadOnly() and box.isEnabled():
+                edit.selectAll()
 
 
 def install(parent):
