@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # ZD-CAD Dark: style tokens for FreeCAD.qss. Flat surfaces, slate blue-grey,
 # one accent colour. Token names are FreeCAD's; only the values are ZD-CAD's.
-3DViewBackgroundRefColor: "#1c212b"
+3DViewBackgroundRefColor: "#212830"
 ButtonBackgroundHooverColor: "#323b4d"
 ButtonBorderColor: "#364053"
 ButtonBorderHooverColor: "@AccentColor"
@@ -67,3 +67,5 @@ ToolbarButtonsPadding: "3px"
 AccentColor: "@ThemeAccentColor1"
 AccentBackgroundColor: "#243a5e"
 AccentHoverColor: "#2b4a7d"
+SketcherRubberbandTouchSelectionColor: "#3fb950"
+SketcherRubberbandWindowSelectionColor: "#3b82f6"

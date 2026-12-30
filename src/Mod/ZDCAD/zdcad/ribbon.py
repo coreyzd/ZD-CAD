@@ -182,9 +182,18 @@ class CommandTabs(QtWidgets.QToolBar):
         self._tabs.setObjectName("ZDCommandTabBar")
         self._tabs.setExpanding(False)
         self._tabs.setDrawBase(False)
+        # Always show every tab: without this Qt may squeeze the bar and add
+        # scroll arrows when it measures the tabs before the style is applied.
+        self._tabs.setUsesScrollButtons(False)
+        self._tabs.setElideMode(QtCore.Qt.ElideNone)
         self._tabs.currentChanged.connect(self._pages.setCurrentIndex)
         box.addWidget(self._pages)
-        box.addWidget(self._tabs, 0, QtCore.Qt.AlignLeft)
+        row = QtWidgets.QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(0)
+        row.addWidget(self._tabs)
+        row.addStretch(1)
+        box.addLayout(row)
         body.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)
         self.addWidget(body)
 

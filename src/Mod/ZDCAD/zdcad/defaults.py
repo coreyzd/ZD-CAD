@@ -11,18 +11,11 @@ import FreeCAD
 from . import theme
 
 OWN = "User parameter:BaseApp/Preferences/Mod/ZDCAD"
-# Raise this when a new first-run default should reach existing users too.
-DEFAULTS_VERSION = 1
 
 UNIT_SCHEMA_FEET_INCHES = 5  # FreeCAD's "Building US (ft-in, sqft, cft)"
 
 
-def apply_first_run():
-    """Apply ZD-CAD's defaults if this version of them has not been applied."""
-    own = FreeCAD.ParamGet(OWN)
-    if own.GetInt("DefaultsVersion", 0) >= DEFAULTS_VERSION:
-        return False
-
+def _version_1():
     prefs = "User parameter:BaseApp/Preferences"
     theme.apply()
 
@@ -40,5 +33,24 @@ def apply_first_run():
     FreeCAD.ParamGet(f"{prefs}/General").SetString("AutoloadModule", "PartDesignWorkbench")
     FreeCAD.ParamGet(f"{prefs}/Mod/Start").SetBool("FirstStart2024", False)
 
-    own.SetInt("DefaultsVersion", DEFAULTS_VERSION)
+
+def _version_2():
+    # Flat 3D view background and a solid, readable sketch grid.
+    theme.apply_view_background()
+
+
+# Each step runs once per user, in order. To change a default for people who
+# already use ZD-CAD, add a step; never edit one that has shipped.
+STEPS = [_version_1, _version_2]
+
+
+def apply_first_run():
+    """Run the default-setting steps this user has not had yet."""
+    own = FreeCAD.ParamGet(OWN)
+    done = own.GetInt("DefaultsVersion", 0)
+    if done >= len(STEPS):
+        return False
+    for step in STEPS[done:]:
+        step()
+    own.SetInt("DefaultsVersion", len(STEPS))
     return True

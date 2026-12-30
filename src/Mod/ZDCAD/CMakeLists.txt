@@ -14,6 +14,7 @@ SET(ZDCAD_Package_SRCS
     zdcad/actions.py
     zdcad/commands.py
     zdcad/defaults.py
+    zdcad/inputs.py
     zdcad/layout.py
     zdcad/ribbon.py
     zdcad/shell.py

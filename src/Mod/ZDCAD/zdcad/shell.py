@@ -10,7 +10,7 @@ import FreeCAD
 import FreeCADGui
 from PySide6 import QtCore, QtWidgets
 
-from . import commands, layout, ribbon, theme
+from . import commands, inputs, layout, ribbon, theme
 
 # FreeCAD toolbars that stay visible next to the command tabs.
 KEEP_VISIBLE = {"View"}
@@ -29,6 +29,7 @@ class Shell(QtCore.QObject):
         self._tab_before_sketch = None
 
         commands.register()
+        self._inputs = inputs.install(main_window)
 
         self._quick = ribbon.QuickAccess(main_window)
         self._tabs = ribbon.CommandTabs(main_window)

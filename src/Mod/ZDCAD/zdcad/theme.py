@@ -19,6 +19,9 @@ BORDER = "#2f3747"
 TEXT = "#d5dbe6"
 TEXT_MUTED = "#8b95a7"
 TEXT_DISABLED = "#5f6a7d"
+VIEW_BACKGROUND = "#212830"
+GRID_MINOR = "#303b48"
+GRID_MAJOR = "#4b596c"
 
 
 def _rgba(hex_colour, alpha=255):
@@ -68,15 +71,8 @@ def apply():
     for index in (1, 2, 3):
         themes.SetUnsigned(f"ThemeAccentColor{index}", _rgba(ACCENT))
 
-    view = FreeCAD.ParamGet(f"{prefs}/View")
-    view.SetBool("Simple", False)
-    view.SetBool("Gradient", True)
-    view.SetBool("RadialGradient", False)
-    view.SetBool("UseBackgroundColorMid", False)
-    view.SetUnsigned("BackgroundColor2", _rgba("#262d3b"))  # top of the 3D view
-    view.SetUnsigned("BackgroundColor3", _rgba("#171b23"))  # bottom of the 3D view
-    view.SetUnsigned("BackgroundColor", _rgba(SURFACE_LOW))
-    view.SetUnsigned("DefaultShapeColor", _rgba("#9aa7b8"))
+    FreeCAD.ParamGet(f"{prefs}/View").SetUnsigned("DefaultShapeColor", _rgba("#9aa7b8"))
+    apply_view_background()
 
     tree = FreeCAD.ParamGet(f"{prefs}/TreeView")
     tree.SetUnsigned("TreeEditColor", _rgba(ACCENT))
@@ -89,6 +85,28 @@ def apply():
     main_window.SetString("Theme", "FreeCAD Dark")
 
 
+def apply_view_background():
+    """Flat 3D view background with a quiet, readable sketch grid."""
+    prefs = "User parameter:BaseApp/Preferences"
+    view = FreeCAD.ParamGet(f"{prefs}/View")
+    view.SetBool("Simple", True)
+    view.SetBool("Gradient", False)
+    view.SetBool("RadialGradient", False)
+    view.SetBool("UseBackgroundColorMid", False)
+    view.SetUnsigned("BackgroundColor", _rgba(VIEW_BACKGROUND))
+    # Kept in step so switching to a gradient later starts from the same colour.
+    view.SetUnsigned("BackgroundColor2", _rgba(VIEW_BACKGROUND))
+    view.SetUnsigned("BackgroundColor3", _rgba(VIEW_BACKGROUND))
+
+    sketcher = FreeCAD.ParamGet(f"{prefs}/Mod/Sketcher/General")
+    sketcher.SetUnsigned("GridLineColor", _rgba(GRID_MINOR))
+    sketcher.SetUnsigned("GridDivLineColor", _rgba(GRID_MAJOR))
+    sketcher.SetInt("GridLinePattern", 0xFFFF)  # solid, not dotted
+    sketcher.SetInt("GridDivLinePattern", 0xFFFF)
+    sketcher.SetInt("GridLineWidth", 1)
+    sketcher.SetInt("GridDivLineWidth", 1)
+
+
 def shell_stylesheet():
     """Style for ZD-CAD's own widgets: the command tabs and quick-access bar."""
     return f"""
@@ -98,8 +116,7 @@ def shell_stylesheet():
     QToolBar#ZDQuickAccess {{ padding: 2px 6px; spacing: 2px; }}
     QWidget#ZDCommandTabsBody {{ background: {SURFACE_LOW}; }}
     QToolBar#ZDCommandPage {{
-        background: {SURFACE}; border: none; border-bottom: 1px solid {BORDER};
-        padding: 4px 6px; spacing: 1px;
+        background: {SURFACE}; border: none; padding: 4px 6px; spacing: 1px;
     }}
     QToolBar#ZDCommandPage::separator {{
         background: {BORDER}; width: 1px; margin: 6px 5px;
@@ -127,11 +144,12 @@ def shell_stylesheet():
     QTabBar#ZDCommandTabBar {{ background: {SURFACE_LOW}; border: none; }}
     QTabBar#ZDCommandTabBar::tab {{
         color: {TEXT_MUTED}; background: transparent; border: none;
-        border-top: 2px solid transparent; padding: 5px 14px 6px 14px; margin: 0px;
-        font-size: 12px; min-width: 0px;
+        border-bottom: 2px solid transparent; border-radius: 0px;
+        padding: 5px 14px 4px 14px; margin: 0px; font-size: 12px; min-width: 0px;
     }}
-    QTabBar#ZDCommandTabBar::tab:hover {{ color: {TEXT}; background: {SURFACE}; }}
+    QTabBar#ZDCommandTabBar::tab:hover {{ color: {TEXT}; background: {SURFACE_HIGH}; }}
     QTabBar#ZDCommandTabBar::tab:selected {{
-        color: {TEXT}; background: {SURFACE}; border-top: 2px solid {ACCENT}; font-weight: 600;
+        color: {TEXT}; background: {SURFACE}; border-bottom: 2px solid {ACCENT};
+        font-weight: 600;
     }}
     """
