@@ -24,6 +24,7 @@ Keep this list up to date. It is the checklist for every merge.
 | `src/Mod/CMakeLists.txt` | Adds the `ZDCAD` module |
 | `cMake/FreeCAD_Helpers/InitializeFreeCADBuildOptions.cmake` | Adds the `BUILD_ZDCAD` option |
 | `cMake/FreeCAD_Helpers/PrintFinalReport.cmake` | Reports `BUILD_ZDCAD` |
+| `src/Gui/GLPainter.cpp` | Selection rectangle: fill tinted with the outline colour at 22% opacity (was white at 50%), outline 1.5 px (was 4 px) |
 
 ## Bringing in a new FreeCAD release
 
