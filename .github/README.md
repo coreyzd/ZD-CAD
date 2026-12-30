@@ -43,6 +43,18 @@ ZD-CAD builds exactly as FreeCAD does. Follow FreeCAD's instructions in the
 git clone --recurse-submodules -b zd-main https://github.com/coreyzd/ZD-CAD.git
 ```
 
+## Getting a ready-made build
+
+The "ZD-CAD package" workflow builds ZD-CAD for Windows and Linux. Open the
+Actions tab, choose "ZD-CAD package", click "Run workflow" and pick `zd-main`.
+A run takes a few hours. When it finishes, its page lists three downloads: a
+Windows portable build (.7z), a Windows installer and a Linux AppImage.
+
+Use the portable build or the AppImage for now. ZD-CAD has not been renamed
+yet, so the installer installs it as "FreeCAD" and would replace an existing
+FreeCAD 26.3 installation. For the same reason ZD-CAD currently shares its
+settings folder with FreeCAD 26.3 on the same computer.
+
 ## Licence and credit
 
 ZD-CAD is licensed under LGPL-2.1-or-later, the same licence as FreeCAD (see

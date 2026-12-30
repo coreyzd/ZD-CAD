@@ -1,0 +1,140 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+
+# ZD-CAD installable builds.
+#
+# Run by hand from the Actions tab ("Run workflow"). It builds ZD-CAD for
+# Windows and Linux with FreeCAD's own packaging scripts and attaches the
+# results to the run as downloads:
+#   - Windows: a portable .7z and an installer .exe
+#   - Linux:   an AppImage
+#
+# Nothing is published. The downloads are visible only to people signed in to
+# GitHub with access to this repository, and expire after 30 days.
+#
+# The steps mirror the "build" job of FreeCAD's build_release.yml, without
+# code signing, macOS, or the upload to a GitHub release. When that job
+# changes upstream, compare it with this file.
+
+name: ZD-CAD package
+
+on:
+  workflow_dispatch: ~
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ZD-package-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    strategy:
+      matrix:
+        include:
+          - { target: linux-64, os: ubuntu-22.04, folder: linux }
+          - { target: win-64, os: windows-2022, folder: windows }
+      fail-fast: false
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        with:
+          egress-policy: audit
+
+      # prevent running out of disk space on Ubuntu runners.
+      - name: Maximize build space
+        if: runner.os == 'Linux'
+        uses: AdityaGarg8/remove-unwanted-software@90e01b21170618765a73370fcc3abbd1684a7793 # v5
+        with:
+          verbose: 'true'
+          remove-android: 'true'      # (frees ~9 GB)
+          remove-cached-tools: 'true' # (frees ~8.3 GB)
+
+      - name: Set platform environment variables
+        shell: bash -l {0}
+        env:
+          OPERATING_SYSTEM: ${{ runner.os }}
+        run: |
+          if [[ $OPERATING_SYSTEM == 'Windows' ]]; then
+            echo 'PIXI_CACHE_DIR=D:\rattler' >> "$GITHUB_ENV"
+            echo 'RATTLER_CACHE_DIR=D:\rattler' >> "$GITHUB_ENV"
+          fi
+
+      - name: Checkout source
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          fetch-tags: true
+          submodules: 'recursive'
+
+      - uses: prefix-dev/setup-pixi@d3f436a425481402e6a95a1d1fc10331c708cd9e # v0.10.2
+        with:
+          pixi-version: v0.82.1
+          cache: false
+          locked: true
+
+      - name: Name the build
+        shell: bash
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          FULL_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          SAFE_BRANCH=$(echo "$REF_NAME" | sed 's/[^a-zA-Z0-9._-]/-/g')
+          SHORT_SHA=$(echo "$FULL_SHA" | cut -c1-8)
+          echo "BUILD_TAG=${SAFE_BRANCH}-$(date '+%Y.%m.%d')-${SHORT_SHA}" >> "$GITHUB_ENV"
+
+      - name: Build
+        shell: bash
+        env:
+          TARGET_PLATFORM: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          python3 package/scripts/write_version_info.py ../freecad_version.txt
+          pixi run --locked "bash package/bundle/build.sh"
+
+      - name: Create packages
+        shell: bash
+        env:
+          TARGET_PLATFORM: ${{ matrix.target }}
+          MAKE_INSTALLER: "true"
+          UPLOAD_RELEASE: "false"
+          WINDOWS_SIGN_RELEASE: "0"
+          OSFOLDER: ${{ matrix.folder }}
+        run: |
+          set -euo pipefail
+          cd package/bundle
+          pixi run --locked bash -c "cd $OSFOLDER && bash create_bundle.sh"
+
+      - name: Upload Linux AppImage
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ZD-CAD-${{ env.BUILD_TAG }}-Linux-AppImage
+          path: package/bundle/linux/*.AppImage
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Upload Windows portable build
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ZD-CAD-${{ env.BUILD_TAG }}-Windows-portable
+          path: package/bundle/windows/*.7z
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Upload Windows installer
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ZD-CAD-${{ env.BUILD_TAG }}-Windows-installer
+          path: package/bundle/windows/*-installer.exe
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
